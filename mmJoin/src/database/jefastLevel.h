@@ -587,6 +587,14 @@ public:
         return max;
     }
 
+    void create_virtual_lhs_records() {
+        int64_t vrecid = 0;
+        for (auto iter = m_data.begin(); iter != m_data.end(); ++iter) {
+            iter->second->insert_lhs_record_ids(vrecid);
+            ++vrecid;
+        }
+    }
+
     void build_starting() {
         //if (m_searchWeights.size() != 0 || m_indexes.size() != 0)
         //    return;

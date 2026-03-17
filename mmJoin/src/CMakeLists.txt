@@ -101,6 +101,9 @@ target_link_libraries(generic_sample_test db_lib)
 ADD_EXECUTABLE(tpcds_sample_queries tpcds_sample_queries.cpp)
 target_link_libraries(tpcds_sample_queries db_lib_uint128)
 
+add_executable(sample_groupby_query sample_groupby_query.cpp)
+target_link_libraries(sample_groupby_query db_lib)
+
 
 #ADD_EXECUTABLE(query0_test query0_main.cpp ${DATABASE_TABLES} ${UTILITY_FILES} ${JEFAST_FILES})
 

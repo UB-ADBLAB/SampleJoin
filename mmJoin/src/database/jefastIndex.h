@@ -95,13 +95,26 @@ public:
         return m_start_weight;
     }
 
-    void GetJoinNumber(weight_t joinNumber, std::vector<int64_t> &out);
+    void GetJoinNumber(weight_t joinNumber, std::vector<int64_t> &out) {
+        return GetJoinNumber(joinNumber, out, virtual_key);
+    }
+
+    void GetJoinNumber(weight_t joinNumber, std::vector<int64_t> &out,
+                       jfkey_t key);
 
     void GetRandomJoin(std::vector<int64_t> &out);
 
     int GetNumberOfLevels() {
         return (int) m_levels.size() + 1;
     }
+
+    std::unique_ptr<JefastLevelEnumerator> GetStartingLHSEnumerator() {
+        if (!m_levels[0]) return nullptr;
+        return m_levels[0]->GetLHSEnumerator();
+    }
+
+    bool GetRandomJoin(JefastLevelEnumerator &lhs_enumerator,
+                       std::vector<int64_t> &out);
 
 private:
     std::vector<std::shared_ptr<JefastLevel<jfkey_t> > > m_levels;

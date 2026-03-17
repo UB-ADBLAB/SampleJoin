@@ -241,9 +241,9 @@ void jefastIndexLinear::rebuild_initial()
 
 void jefastIndexFork::GetJoinNumber(
     weight_t joinNumber,
-    std::vector<int64_t> &out) {
+    std::vector<int64_t> &out,
+    jfkey_t key) {
     
-    assert(joinNumber < m_start_weight);
     out.resize(GetNumberOfLevels());
 
     // Stores the remaining weights to be used in the subsequent levels
@@ -259,7 +259,7 @@ void jefastIndexFork::GetJoinNumber(
         // in table[0].
         rem_weights[0] = joinNumber;
         m_levels[0]->GetNextStep(
-            virtual_key,
+            key,
             rem_weights[0],
             out[0]);
         i = 1;
@@ -303,6 +303,18 @@ void jefastIndexFork::GetJoinNumber(
 void jefastIndexFork::GetRandomJoin(std::vector<int64_t> &out) {
     weight_t random_join_number = m_distribution(m_generator);
 
-    return this->GetJoinNumber(random_join_number, out);
+    this->GetJoinNumber(random_join_number, out);
+}
+
+bool jefastIndexFork::GetRandomJoin(JefastLevelEnumerator &lhs_enumerator,
+                                    std::vector<int64_t> &out) {
+    weight_t w = lhs_enumerator.getWeight(); 
+    if (w == 0)
+        return false;
+
+    std::uniform_int_distribution<weight_t> unif(0, w - 1);
+    weight_t j = unif(m_generator);
+    this->GetJoinNumber(j, out, lhs_enumerator.getVertexValue());
+    return true;
 }
 

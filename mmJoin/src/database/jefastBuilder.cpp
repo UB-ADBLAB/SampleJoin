@@ -12,7 +12,8 @@
 #include <algorithm>
 
 JefastBuilder::JefastBuilder():
-    m_has_fork(false)
+    m_has_fork(false),
+    m_groupIndex(-1)
 {
 }
 
@@ -287,14 +288,23 @@ std::shared_ptr<jefastIndexFork> JefastBuilder::BuildFork() {
     // the number of tables in the query and call
     // JefastLevel::GetStartPairStep() to set up the first
     // two records at once.
-    bool has_virtual_level = child_table_numbers[0].size() > 1;
+    //
+    // NOTE(zy,3/17/26) Also build a virtual level if the user requests
+    // grouping on the starting table. For example,
+    //
+    // {}_x\gamma_{AGG(e)}(A \bowtie_y B)
+    //
+    // which should be evaluated as for each unique value $x \in \pi A$,
+    // take a number of samples and perform AGG(e) on it.
+    bool has_virtual_level = child_table_numbers[0].size() > 1 ||
+        m_groupIndex != -1;
     
     // create the level graphs
     if (has_virtual_level) {
         auto level = std::make_shared<JefastLevel<jfkey_t>>(
             nullptr,
             m_joinedTables[0],
-            child_table_numbers[0].empty());
+            false /* useDefaultWeight */);
         index->m_levels.push_back(level);
     } else {
         index->m_levels.push_back(nullptr);
@@ -322,11 +332,17 @@ std::shared_ptr<jefastIndexFork> JefastBuilder::BuildFork() {
         for (int64_t t = 0; t < row_count; ++t) {
             // We use the same key in the virtual level because
             // there is not an actual join pred for the virutal level.
-            level->InsertRHSRecord(virtual_key, t);
+            jfkey_t key;
+            if (m_groupIndex != -1) {
+                key = m_joinedTables[0]->get_int64(t, m_groupIndex);
+            } else {
+                key = virtual_key;
+            }
+            level->InsertRHSRecord(key, t);
         }
-        // Add this fake record to ensure GetLevelWeight() works
-        // correctly.
-        level->InsertLHSRecord(virtual_key, 0);
+
+        // Add fake records to ensure GetLevelWeight() works correctly.
+        level->create_virtual_lhs_records();
     }
     for (unsigned i = 1; i < m_joinedTables.size(); ++i) {
         auto level = index->m_levels[i];
@@ -390,7 +406,7 @@ std::shared_ptr<jefastIndexFork> JefastBuilder::BuildFork() {
     // Those with default weights shouldn't (and can't) be optimized
     // and that condition is now added in JefastLevel.
     if (has_virtual_level) {
-        index->m_levels[0]->optimize<false>();
+        index->m_levels[0]->optimize<true>();
     }
     for (size_t i = 1; i < m_joinedTables.size(); ++i) {
             index->m_levels[i]->optimize();

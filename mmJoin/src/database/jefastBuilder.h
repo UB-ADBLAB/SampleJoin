@@ -54,6 +54,26 @@ public:
         int thisTableJoinColIndex, // aka LHSIndex for this table
         int prevTableJoinColIndex, // aka RHSIndex for the prev table
         int prevTableNumber);
+    
+    // Requires the index to be able to independently sample from
+    // each unique group based on the column groupIndex in the starting table.
+    //
+    // This currently only works with JefastIndexFork created by BuildFork().
+    //
+    // To perform sampling, the caller must use
+    // JefastIndexFork::GetStartingLHSEnumerator() to enumerate all unique
+    // group-by keys, and then perform sampling by calling the two-argument
+    // version of JefastIndexFork::GetRandomJoin().
+    //
+    // See sample_groupby_query.cpp for an example (over data in test_groupby).
+    // Note that to run this test, the caller should make sure there is a (soft
+    // or hard) link to test_groupby in the current working dirctory when
+    // sample_groupby_query is invoked, or specify the path to sample data
+    // using -D <path>/--data_path <path> flag.
+    //
+    void GroupingAtStarting(int groupIndex/*column for performing grouping*/) {
+        m_groupIndex = groupIndex;
+    }
 
     struct BuilderSuggestion {
         enum side {LEFT, RIGHT};
@@ -89,6 +109,7 @@ private:
     std::vector<int> m_parentTableNumber;
     std::vector<int> m_LHSJoinIndex;
     std::vector<int> m_RHSJoinIndex;
+    int m_groupIndex;
 
     std::vector<std::vector<std::shared_ptr<jefastFilter> > > m_filters;
     std::vector<BuilderSuggestion> m_buildOrder;

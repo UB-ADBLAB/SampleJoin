@@ -360,7 +360,6 @@ bool run_QB() {
     }
 
     return true;
-    return true;
 }
 
 int main(int argc, char *argv[]) {
